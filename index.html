@@ -1,0 +1,181 @@
+// Casino platform starter (single-file preview)
+// Default export React component for a simple, legal-aware casino landing + demo slot game.
+// NOTE: This is a starter template. You must ensure you have proper gambling licenses, age verification,
+// and follow all applicable laws before launching. Payment integrations (PIX, cards) are shown as placeholders.
+
+import React, { useState, useEffect } from 'react';
+
+export default function CasinoStarter() {
+  const [balance, setBalance] = useState(100.00); // demo balance
+  const [reels, setReels] = useState(["🍒","🍋","🔔"]);
+  const [spinning, setSpinning] = useState(false);
+  const [message, setMessage] = useState('Bem-vindo!');
+
+  // Simple RNG - for production use audited provably-fair methods
+  function spin(cost = 2.0) {
+    if (spinning) return;
+    if (balance < cost) { setMessage('Saldo insuficiente'); return; }
+    setSpinning(true);
+    setMessage('Girando...');
+    setBalance(b => +(b - cost).toFixed(2));
+
+    // animate spins
+    const symbols = ["🍒","🍋","🔔","7️⃣","⭐","🍇"];
+    const steps = 24;
+    let step = 0;
+    const timer = setInterval(() => {
+      setReels([
+        symbols[Math.floor(Math.random()*symbols.length)],
+        symbols[Math.floor(Math.random()*symbols.length)],
+        symbols[Math.floor(Math.random()*symbols.length)]
+      ]);
+      step++;
+      if (step >= steps) {
+        clearInterval(timer);
+        settle();
+      }
+    }, 80);
+
+    function settle() {
+      // final result
+      const r = [
+        symbols[Math.floor(Math.random()*symbols.length)],
+        symbols[Math.floor(Math.random()*symbols.length)],
+        symbols[Math.floor(Math.random()*symbols.length)]
+      ];
+      setReels(r);
+      const payout = evaluatePayout(r, cost);
+      if (payout > 0) {
+        setMessage(`Você ganhou R$ ${payout.toFixed(2)}!`);
+        setBalance(b => +(b + payout).toFixed(2));
+      } else {
+        setMessage('Não ganhou desta vez.');
+      }
+      setSpinning(false);
+    }
+  }
+
+  function evaluatePayout(reels, bet) {
+    // Simple payout table for demo only
+    const [a,b,c] = reels;
+    if (a === b && b === c) {
+      if (a === '7️⃣') return bet * 50;
+      if (a === '⭐') return bet * 20;
+      return bet * 5;
+    }
+    if (a === b || b === c || a === c) return bet * 1.5;
+    return 0;
+  }
+
+  function depositDemo(amount) {
+    setBalance(b => +(b + amount).toFixed(2));
+    setMessage(`Depósito demo R$ ${amount}`);
+  }
+
+  return (
+    <div className="min-h-screen p-8 bg-gradient-to-b from-gray-900 to-gray-800 text-white font-sans">
+      <header className="max-w-4xl mx-auto mb-8">
+        <h1 className="text-4xl font-bold">Casino Demo</h1>
+        <p className="mt-2 text-gray-300">Modelo inicial — inclui demo de caça-níquel, autenticação e notas de compliance.</p>
+      </header>
+
+      <main className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+        <section className="col-span-1 md:col-span-2 bg-gray-900/50 p-6 rounded-2xl shadow-lg">
+          <h2 className="text-2xl font-semibold mb-4">Caça-níquel</h2>
+          <div className="flex items-center justify-center space-x-6 mb-6">
+            <div className="text-6xl">{reels[0]}</div>
+            <div className="text-6xl">{reels[1]}</div>
+            <div className="text-6xl">{reels[2]}</div>
+          </div>
+
+          <div className="flex items-center space-x-3">
+            <button className="px-4 py-2 rounded-lg bg-green-600 font-medium disabled:opacity-60" onClick={() => spin(2)} disabled={spinning}>Girar R$2</button>
+            <button className="px-4 py-2 rounded-lg bg-blue-600 font-medium" onClick={() => spin(5)} disabled={spinning}>Girar R$5</button>
+            <button className="px-3 py-2 rounded-lg bg-yellow-500 text-black" onClick={() => depositDemo(50)}>Depósito demo +R$50</button>
+          </div>
+
+          <p className="mt-4 text-gray-300">{message}</p>
+        </section>
+
+        <aside className="bg-gray-900/50 p-6 rounded-2xl shadow-lg h-fit">
+          <h3 className="text-xl font-semibold">Conta</h3>
+          <p className="mt-2">Saldo demo: <strong>R$ {balance.toFixed(2)}</strong></p>
+
+          <div className="mt-4">
+            <h4 className="font-medium">Métodos de pagamento (exemplo)</h4>
+            <ul className="mt-2 text-sm text-gray-300">
+              <li>PIX — instrução: transferir para chave demo (placeholder)</li>
+              <li>Cartão — via gateway (Stripe/Adyen) — implementar tokenização</li>
+            </ul>
+          </div>
+
+          <div className="mt-4 text-xs text-gray-400">
+            <strong>Atenção legal:</strong>
+            <p>Este projeto é apenas para fins educativos. Antes de operar um site de apostas você deve obter licenças, realizar KYC/AML e seguir a legislação local.</p>
+          </div>
+        </aside>
+      </main>
+
+      <footer className="max-w-4xl mx-auto mt-8 text-sm text-gray-400">
+        <p>Arquitetura sugerida: React + Next.js (frontend), Node/Express (API), PostgreSQL (dados), Redis (sessões), nginx + Docker para deploy. Use provedores de pagamento oficiais e auditoria de RNG.</p>
+      </footer>
+
+      <style jsx>{`
+        /* Tailwind utility classes expected — this preview keeps inline fallback styles minimal */
+        .font-sans { font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; }
+      `}</style>
+    </div>
+  );
+}
+
+/* README & quick server skeleton (include in your repo) */
+
+/* server.js (Node/Express skeleton)
+const express = require('express');
+const app = express();
+app.use(express.json());
+
+// simple demo auth (replace with real OAuth/JWT + KYC)
+app.post('/api/auth/register', (req, res) => { /* store user, require age verification */ });
+app.post('/api/payments/pix', (req, res) => { /* create PIX instruction, generate unique tx id, wait for webhook */ });
+
+app.post('/api/games/spin', (req, res) => {
+  // validate session, check balance in DB, debit bet, compute RNG server-side, credit payout
+});
+
+app.listen(3000, ()=> console.log('API running'));
+*/
+
+/* docker-compose.yml (high-level)
+version: '3.8'
+services:
+  web:
+    build: ./web
+    ports: ['3000:3000']
+    depends_on: ['api']
+  api:
+    build: ./api
+    ports: ['4000:4000']
+    environment:
+      - DATABASE_URL=postgres://user:pass@db:5432/casino
+  db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=casino
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+    volumes: ['dbdata:/var/lib/postgresql/data']
+volumes:
+  dbdata:
+*/
+
+/* Important next steps (short checklist):
+1) Legal: consult lawyer — get licence, tax plan
+2) Security: implement HTTPS, CSP, rate limits, WAF
+3) Payments: integrate official gateways, avoid raw PIX keys in frontend
+4) Responsible gambling: add limits, self-exclusion, age checks
+5) Fairness: use server-side RNG + third-party audits (e.g., eCOGRA)
+6) KYC/AML: implement identity verification and transaction monitoring
+7) Logging & monitoring: Sentry, Prometheus + alerting
+8) Penetration testing and code audit before launch
+*/
